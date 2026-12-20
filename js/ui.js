@@ -193,6 +193,7 @@
       if (!item || !item.img) return;
       item.renderToken = (item.renderToken || 0) + 1;
       var token = item.renderToken;
+      var settingsSnapshot = U.cloneSettings(item.settings);
       var isSelected = item.id === Store.selectedId;
       var targetCanvas = (drawOnPreview && isSelected && !Store.compareOriginal)
         ? dom.previewCanvas
@@ -203,7 +204,7 @@
       if (isSelected) dom.renderSpinner.hidden = false;
 
       try {
-        var encoded = await Enc.encodeCanvasToFormat(targetCanvas, item.settings);
+        var encoded = await Enc.encodeCanvasToFormat(targetCanvas, settingsSnapshot);
         if (token !== item.renderToken) return;
 
         if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
@@ -214,8 +215,9 @@
         item.compliant = encoded.compliant;
         item.fallbackUsed = encoded.fallbackUsed;
 
-        if (item.settings.fmtKey === "ico" || item.settings.fmtKey === "bmp") {
+        if (settingsSnapshot.fmtKey === "ico" || settingsSnapshot.fmtKey === "bmp") {
           var thumbBlob = await Enc.canvasToBlob(targetCanvas, "image/png");
+          if (token !== item.renderToken) return;
           item.thumbUrl = URL.createObjectURL(thumbBlob);
         } else {
           item.thumbUrl = URL.createObjectURL(encoded.blob);
@@ -235,6 +237,10 @@
     function scheduleUpdate(immediateEncode, commitHistory) {
       var item = Store.getSelectedItem();
       if (!item) return;
+
+      // Monotonic render sequence: any in-flight encode started before this
+      // scheduled change becomes stale immediately and can never touch the UI.
+      item.renderToken = (item.renderToken || 0) + 1;
 
       syncInspectorToSelected();
       requestPreviewRender();
@@ -298,15 +304,29 @@
      * ========================================================= */
     function bindNumericInput(el, opts) {
       if (!el) return;
+      var draftTimer = null;
+      function clearDraftTimer() {
+        if (draftTimer) { clearTimeout(draftTimer); draftTimer = null; }
+      }
       el.addEventListener("input", function () {
         var bounds = opts.getBounds ? opts.getBounds() : { min: opts.min, max: opts.max };
         var parsed = U.parseNumericDraft(el.value, bounds.min, bounds.max, Boolean(opts.allowDecimal));
         if (parsed.valid && opts.onDraft) {
-          opts.onDraft(parsed.value);
+          if (opts.debounceMs > 0) {
+            clearDraftTimer();
+            var v = parsed.value;
+            draftTimer = setTimeout(function () {
+              draftTimer = null;
+              opts.onDraft(v);
+            }, opts.debounceMs);
+          } else {
+            opts.onDraft(parsed.value);
+          }
         }
       });
 
       function commit() {
+        clearDraftTimer();
         var bounds = opts.getBounds ? opts.getBounds() : { min: opts.min, max: opts.max };
         var fallback = opts.getFallback ? opts.getFallback() : bounds.min;
         var committed = U.commitNumericValue(el.value, fallback, bounds.min, bounds.max, Boolean(opts.allowDecimal));
@@ -315,6 +335,7 @@
       }
 
       el.addEventListener("blur", commit);
+      el.addEventListener("change", commit);
       el.addEventListener("keydown", function (e) {
         if (e.key === "Enter") {
           e.preventDefault();
@@ -601,6 +622,12 @@
       U.setInputValueSafe(dom.posterSubtitleInput, s.posterSubtitle || "");
     }
 
+    function isItemOverLimit(it) {
+      if (!it || it.sizeBytes == null) return false;
+      var mb = U.getMaxBytes(it.settings);
+      return mb > 0 && it.sizeBytes > mb;
+    }
+
     function updateUI() {
       var count = Store.items.length;
       var item = Store.getSelectedItem();
@@ -654,7 +681,10 @@
       if (!item) {
         dom.previewMeta.textContent = "上传或粘贴图片即可开始自由编辑";
         dom.overlimitAlert.hidden = true;
+        dom.quickFixPng8Btn.hidden = true;
         dom.exportFormatHint.hidden = true;
+        dom.exportFormatHintActions.hidden = true;
+        dom.hintEnablePng8Btn.hidden = true;
         dom.exportSummary.classList.remove("is-overlimit");
         dom.mobileBarMeta.classList.remove("is-overlimit");
         dom.qualityReadout.textContent = "无损输出";
@@ -673,7 +703,8 @@
         var fmtDisplay = isPng8Active
           ? ("PNG-8" + (item.actualColors ? " · " + item.actualColors + "色" : ""))
           : fmt.label;
-        var isOver = !item.compliant && maxBytes > 0 && item.sizeBytes != null;
+        // Recompute against the CURRENT limit so a stale compliant flag can never disagree with the badges.
+        var isOver = maxBytes > 0 && item.sizeBytes != null && item.sizeBytes > maxBytes;
 
         dom.badgeDim.textContent = s.width + "×" + s.height;
         dom.badgeRatio.textContent = ratioInfo.text;
@@ -681,9 +712,9 @@
         dom.badgeSize.textContent = U.formatBytes(item.sizeBytes);
         dom.badgeSize.className = "chip" + (isOver ? " is-err" : "");
 
-        var statusText = maxBytes > 0 ? (item.compliant ? "合规 ✓" : "⚠️ 超限") : "就绪 ✓";
+        var statusText = maxBytes > 0 ? (!isOver ? "合规 ✓" : "⚠️ 超限") : "就绪 ✓";
         dom.badgeStatus.textContent = statusText;
-        dom.badgeStatus.className = "chip " + (item.compliant ? "is-ok" : "is-err");
+        dom.badgeStatus.className = "chip " + (!isOver ? "is-ok" : "is-err");
 
         if (isPng8Active) {
           dom.qualityReadout.textContent = "PNG-8 · " + (item.actualColors || Enc.qualityToPng8Colors(s.quality)) + "色";
@@ -703,6 +734,9 @@
             fmtDisplay + " 当前 " + U.formatBytes(item.sizeBytes) + "，超出上限 " + U.formatBytes(maxBytes) + "（多出 " + U.formatBytes(delta) + "）：";
         } else {
           dom.overlimitAlert.hidden = true;
+          dom.quickFixPng8Btn.hidden = true;
+          dom.quickFixJpgBtn.hidden = true;
+          dom.quickFixWebpBtn.hidden = true;
         }
 
         // Update #exportFormatHint inline notice box
@@ -731,20 +765,33 @@
           dom.exportFormatHintTitle.textContent = "ℹ️ 无损 PNG 说明";
           dom.exportFormatHintText.textContent = "无损 PNG 不会随画质滑块压缩；若需压进目标体积，可开启上方「PNG 减色压缩」，或改用 JPG / WEBP。";
           dom.exportFormatHintActions.hidden = true;
+          dom.hintEnablePng8Btn.hidden = true;
+          dom.hintSwitchWebpBtn.hidden = true;
+          dom.hintSwitchJpgBtn.hidden = true;
         } else if (isPng8Active) {
           dom.exportFormatHint.hidden = false;
           dom.exportFormatHint.classList.add("is-ok");
           dom.exportFormatHintTitle.textContent = "✓ 已开启 PNG-8 减色压缩（" + (item.actualColors || Enc.qualityToPng8Colors(s.quality)) + "色）";
           dom.exportFormatHintText.textContent = "画质越高保留颜色越多（16–256 色）；开启自动压缩时会自动降色以贴近目标体积。";
           dom.exportFormatHintActions.hidden = true;
+          dom.hintEnablePng8Btn.hidden = true;
+          dom.hintSwitchWebpBtn.hidden = true;
+          dom.hintSwitchJpgBtn.hidden = true;
         } else if (s.fmtKey === "bmp" || s.fmtKey === "ico") {
           dom.exportFormatHint.hidden = false;
           dom.exportFormatHint.classList.add("is-info");
           dom.exportFormatHintTitle.textContent = "ℹ️ 无损 / 图标格式说明";
           dom.exportFormatHintText.textContent = "BMP / ICO 为无损或图标格式，不支持画质压缩；需要更小体积请改用 JPG / WEBP。";
           dom.exportFormatHintActions.hidden = true;
+          dom.hintEnablePng8Btn.hidden = true;
+          dom.hintSwitchWebpBtn.hidden = true;
+          dom.hintSwitchJpgBtn.hidden = true;
         } else {
           dom.exportFormatHint.hidden = true;
+          dom.exportFormatHintActions.hidden = true;
+          dom.hintEnablePng8Btn.hidden = true;
+          dom.hintSwitchWebpBtn.hidden = true;
+          dom.hintSwitchJpgBtn.hidden = true;
         }
 
         // Bottom export summary bar & mobile sticky bar (unmistakable red when over-limit!)
@@ -778,7 +825,7 @@
       for (var i = 0; i < Store.items.length; i++) {
         (function (item, index) {
           var card = document.createElement("div");
-          card.className = "thumb-card" + (item.id === Store.selectedId ? " is-selected" : "") + (!item.compliant ? " is-overlimit" : "");
+          card.className = "thumb-card" + (item.id === Store.selectedId ? " is-selected" : "") + (isItemOverLimit(item) ? " is-overlimit" : "");
           card.setAttribute("role", "listitem");
           card.setAttribute("draggable", "true");
           card.addEventListener("click", function () { selectItem(item.id); });
@@ -831,8 +878,8 @@
           box.appendChild(idxBadge);
 
           var stBadge = document.createElement("span");
-          stBadge.className = "thumb-state " + (item.compliant ? "is-ok" : "is-err");
-          stBadge.textContent = item.compliant ? "✓" : "超限";
+          stBadge.className = "thumb-state " + (isItemOverLimit(item) ? "is-err" : "is-ok");
+          stBadge.textContent = isItemOverLimit(item) ? "超限" : "✓";
           box.appendChild(stBadge);
 
           var s = item.settings;
@@ -1226,7 +1273,7 @@
     });
 
     bindNumericInput(dom.sizeLimitInput, {
-      min: 0, max: 100000, allowDecimal: true,
+      min: 0, max: 100000, allowDecimal: true, debounceMs: 240,
       getFallback: function () { var it = Store.getSelectedItem(); return it ? it.settings.sizeLimitVal : 0; },
       onDraft: function (v) { var it = Store.getSelectedItem(); if (it) { it.settings.sizeLimitVal = v; scheduleUpdate(false, false); } },
       onCommit: function (v) { var it = Store.getSelectedItem(); if (it) { it.settings.sizeLimitVal = v; scheduleUpdate(true, true); } }

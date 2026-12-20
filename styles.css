@@ -1,3 +1,6 @@
+/* Enforce the hidden attribute over any display:flex/inline-flex rules */
+[hidden] { display: none !important; }
+
 :root {
   --bg: #F4F5F7;
   --surface: #FFFFFF;
