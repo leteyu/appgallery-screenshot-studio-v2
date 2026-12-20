@@ -61,7 +61,7 @@ html, body {
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   line-height: 1.45;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 button, input, select {
@@ -1523,5 +1523,393 @@ input[type="range"] {
 
   .toast {
     bottom: 78px;
+  }
+}
+
+/* =========================================================
+ * Dedicated Mobile Adaptation & Touch Ergonomics
+ * ========================================================= */
+.workspace, .stage-column, .inspector-column, .card,
+.preview-header, .preview-title-wrap, .dim-pair-row,
+.ratio-custom-row, .size-custom-row, .crop-toolbar, .strip-header {
+  min-width: 0;
+}
+
+.preview-stage.has-image,
+#previewCanvas,
+#cropCanvas {
+  overscroll-behavior: contain;
+  touch-action: none;
+}
+
+#compareBtn {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.thumb-add-tile {
+  flex: 0 0 72px;
+  min-height: 92px;
+  border-radius: var(--radius-md);
+  border: 1.5px dashed var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.thumb-add-tile span {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.thumb-add-tile small {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.thumb-add-tile:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+/* Custom Touch-Friendly Range Sliders (26px circular thumb) */
+@media (pointer: coarse), (max-width: 768px) {
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 36px;
+    background: transparent;
+  }
+
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--border-strong);
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 26px;
+    height: 26px;
+    margin-top: -10px;
+    border-radius: 999px;
+    background: var(--ink);
+    border: 3px solid var(--surface);
+    box-shadow: 0 2px 7px rgba(0, 0, 0, 0.28);
+  }
+
+  input[type="range"]::-moz-range-track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--border-strong);
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    background: var(--ink);
+    border: 3px solid var(--surface);
+    box-shadow: 0 2px 7px rgba(0, 0, 0, 0.28);
+  }
+}
+
+/* Ergonomic Mobile Studio Layout (<= 768px, 360px - 430px optimized) */
+@media (max-width: 768px) {
+  .topbar {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .topbar-inner {
+    min-height: 52px;
+    padding: 6px 12px;
+    gap: 8px;
+  }
+
+  .brand-text p,
+  .status-pill {
+    display: none;
+  }
+
+  .brand-text h1 {
+    font-size: 15px;
+  }
+
+  .mode-btn {
+    padding: 5px 9px;
+    font-size: 11.5px;
+    min-height: 32px;
+  }
+
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .container {
+    padding: 10px 10px calc(98px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .workspace {
+    gap: 12px;
+  }
+
+  .stage-column {
+    gap: 10px;
+  }
+
+  .preview-card {
+    padding: 10px 12px 12px;
+  }
+
+  .preview-header {
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .preview-title-wrap {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .preview-meta {
+    display: none;
+  }
+
+  .view-tab {
+    padding: 6px 10px;
+    font-size: 12px;
+    min-height: 34px;
+  }
+
+  .tool-pill-btn {
+    padding: 6px 8px;
+    min-height: 38px;
+    font-size: 11.5px;
+  }
+
+  .badge-group {
+    width: 100%;
+    gap: 5px;
+  }
+
+  .chip {
+    padding: 2px 8px;
+    font-size: 11px;
+  }
+
+  /* Compact dvh canvas stage so photo + controls are visible together */
+  .preview-stage {
+    min-height: 220px;
+    padding: 10px;
+  }
+
+  .preview-stage.has-image {
+    height: clamp(240px, 38dvh, 360px);
+    min-height: 240px;
+  }
+
+  #previewCanvas,
+  #cropCanvas {
+    max-height: calc(clamp(240px, 38dvh, 360px) - 46px);
+  }
+
+  .stage-hint-bar {
+    font-size: 11px;
+    gap: 6px;
+  }
+
+  /* Compact horizontal thumbnail strip */
+  .strip-card {
+    padding: 10px 12px;
+  }
+
+  .strip-header {
+    margin-bottom: 8px;
+  }
+
+  #stripHint {
+    display: none;
+  }
+
+  .thumb-list {
+    gap: 8px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .thumb-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .thumb-card {
+    flex: 0 0 76px;
+    padding: 5px;
+    gap: 4px;
+    scroll-snap-align: start;
+  }
+
+  .thumb-preview-box {
+    aspect-ratio: 3 / 4;
+  }
+
+  .thumb-meta {
+    font-size: 9.5px;
+  }
+  .thumb-meta strong {
+    font-size: 10px;
+  }
+
+  .thumb-btn {
+    height: 24px;
+    font-size: 10px;
+  }
+
+  .thumb-add-tile {
+    flex: 0 0 64px;
+    min-height: 110px;
+    scroll-snap-align: start;
+  }
+
+  /* Sticky 4-Tab Inspector with 44px tap targets */
+  .inspector-card {
+    overflow: visible;
+  }
+
+  .inspector-tabs {
+    position: sticky;
+    top: calc(52px + env(safe-area-inset-top, 0px));
+    z-index: 20;
+    padding: 8px 10px;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    background: color-mix(in srgb, var(--surface) 95%, transparent);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .itab {
+    min-height: 44px;
+    font-size: 13.5px;
+  }
+
+  .inspector-body {
+    padding: 12px;
+  }
+
+  /* Prevent iOS Safari viewport auto-zoom on all inputs */
+  input[type="text"],
+  input[type="number"],
+  select {
+    font-size: 16px !important;
+  }
+
+  /* Clean 360px-safe W × H row */
+  .dim-block {
+    padding: 10px;
+  }
+
+  .dim-pair-row {
+    gap: 6px;
+  }
+
+  .dim-field {
+    height: 44px;
+    padding: 0 8px;
+    gap: 4px;
+  }
+
+  .dim-tag, .dim-unit {
+    font-size: 11px;
+  }
+
+  .swap-circle-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* Horizontal scroll strips for all preset rows */
+  .pill-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    padding: 2px 2px 4px;
+  }
+  .pill-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pill-btn {
+    min-height: 38px;
+    padding: 6px 11px;
+    scroll-snap-align: start;
+  }
+
+  .two-col-ranges {
+    grid-template-columns: 1fr;
+  }
+
+  .inspector-footer {
+    display: none;
+  }
+
+  /* Frosted Glass Sticky Bottom Export Bar */
+  .mobile-export-bar:not([hidden]) {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid var(--border-strong);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.10);
+  }
+
+  .mobile-bar-btns .btn {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+
+  .toast {
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Extra-narrow phones (<= 375px) */
+@media (max-width: 375px) {
+  .brand-text h1 {
+    font-size: 14px;
+  }
+
+  .tool-pill-btn {
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+
+  .dim-field {
+    padding: 0 6px;
+  }
+
+  .mobile-bar-btns .btn {
+    padding: 0 11px;
+    font-size: 12.5px;
   }
 }

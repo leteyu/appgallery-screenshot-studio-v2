@@ -782,6 +782,16 @@
           container.appendChild(card);
         })(Store.items[i], i);
       }
+
+      if (Store.items.length < C.FREE_MAX_SLOTS) {
+        var addTile = document.createElement("button");
+        addTile.type = "button";
+        addTile.className = "thumb-add-tile";
+        addTile.title = "继续添加图片";
+        addTile.innerHTML = "<span>+</span><small>添加</small>";
+        addTile.addEventListener("click", openFilePicker);
+        container.appendChild(addTile);
+      }
     }
 
     /* =========================================================
@@ -923,6 +933,7 @@
     dom.undoBtn.addEventListener("click", performUndo);
     dom.redoBtn.addEventListener("click", performRedo);
 
+    dom.compareBtn.addEventListener("contextmenu", function (e) { e.preventDefault(); });
     dom.compareBtn.addEventListener("pointerdown", function (e) {
       if (dom.compareBtn.disabled) return;
       e.preventDefault();

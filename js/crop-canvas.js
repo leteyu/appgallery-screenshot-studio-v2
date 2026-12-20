@@ -165,7 +165,7 @@
       var ry = c.y * cropState.scale;
       var rw = c.w * cropState.scale;
       var rh = c.h * cropState.scale;
-      var hitRadius = pointerType === "touch" ? 28 : 14;
+      var hitRadius = pointerType === "touch" ? 34 : 14;
 
       var handles = getCropHandlePoints(rx, ry, rw, rh);
       for (var i = 0; i < handles.length; i++) {
@@ -183,7 +183,10 @@
     function renderCropView(item) {
       if (!item || !item.img) return;
       var maxW = Math.max(260, Math.min(dropzone.clientWidth - 28, 820));
-      var maxH = Math.max(240, Math.min(Math.round(window.innerHeight * 0.54), 500));
+      var isMobileViewport = window.innerWidth <= 768;
+      var maxH = isMobileViewport
+        ? Math.max(180, Math.min(Math.round(window.innerHeight * 0.34), 310))
+        : Math.max(240, Math.min(Math.round(window.innerHeight * 0.54), 500));
       var fit = Math.min(maxW / item.origW, maxH / item.origH);
       var cssW = Math.max(120, Math.round(item.origW * fit));
       var cssH = Math.max(120, Math.round(item.origH * fit));
