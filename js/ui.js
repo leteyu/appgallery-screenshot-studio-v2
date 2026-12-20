@@ -40,6 +40,7 @@
 
       overlimitAlert: document.getElementById("overlimitAlert"),
       overlimitDesc: document.getElementById("overlimitDesc"),
+      quickFixPng8Btn: document.getElementById("quickFixPng8Btn"),
       quickFixJpgBtn: document.getElementById("quickFixJpgBtn"),
       quickFixWebpBtn: document.getElementById("quickFixWebpBtn"),
       quickFixScaleBtn: document.getElementById("quickFixScaleBtn"),
@@ -92,6 +93,15 @@
       sizeLimitPresetGroup: document.getElementById("sizeLimitPresetGroup"),
       sizeLimitInput: document.getElementById("sizeLimitInput"),
       sizeLimitUnit: document.getElementById("sizeLimitUnit"),
+      pngQuantizeRow: document.getElementById("pngQuantizeRow"),
+      pngQuantizeToggle: document.getElementById("pngQuantizeToggle"),
+      exportFormatHint: document.getElementById("exportFormatHint"),
+      exportFormatHintTitle: document.getElementById("exportFormatHintTitle"),
+      exportFormatHintText: document.getElementById("exportFormatHintText"),
+      exportFormatHintActions: document.getElementById("exportFormatHintActions"),
+      hintEnablePng8Btn: document.getElementById("hintEnablePng8Btn"),
+      hintSwitchWebpBtn: document.getElementById("hintSwitchWebpBtn"),
+      hintSwitchJpgBtn: document.getElementById("hintSwitchJpgBtn"),
       lossyQualityField: document.getElementById("lossyQualityField"),
       qualityRange: document.getElementById("qualityRange"),
       qualityInput: document.getElementById("qualityInput"),
@@ -200,6 +210,7 @@
         item.blob = encoded.blob;
         item.sizeBytes = encoded.blob.size;
         item.actualQuality = encoded.quality;
+        item.actualColors = encoded.actualColors || null;
         item.compliant = encoded.compliant;
         item.fallbackUsed = encoded.fallbackUsed;
 
@@ -511,7 +522,17 @@
 
       setActiveByAttr(dom.fmtGroup, ".pill-btn", "data-fmt", s.fmtKey);
       var fmt = C.FORMATS[s.fmtKey];
-      dom.lossyQualityField.hidden = !fmt.lossy;
+      var isPng = s.fmtKey === "png";
+      var isPng8 = isPng && Boolean(s.pngQuantize);
+      var qualityActive = Boolean(fmt.lossy || isPng8);
+
+      dom.pngQuantizeRow.hidden = !isPng;
+      dom.pngQuantizeToggle.checked = isPng8;
+
+      dom.lossyQualityField.hidden = false;
+      dom.lossyQualityField.classList.toggle("is-disabled", !qualityActive);
+      dom.qualityRange.disabled = !qualityActive;
+      dom.qualityInput.disabled = !qualityActive;
       dom.qualityRange.value = String(s.quality);
       U.setInputValueSafe(dom.qualityInput, s.quality);
       dom.autoCompressToggle.checked = Boolean(s.autoCompress);
@@ -633,6 +654,9 @@
       if (!item) {
         dom.previewMeta.textContent = "上传或粘贴图片即可开始自由编辑";
         dom.overlimitAlert.hidden = true;
+        dom.exportFormatHint.hidden = true;
+        dom.exportSummary.classList.remove("is-overlimit");
+        dom.mobileBarMeta.classList.remove("is-overlimit");
         dom.qualityReadout.textContent = "无损输出";
         dom.exportSummary.textContent = "上传图片后即可自由编辑并导出";
       } else {
@@ -645,36 +669,96 @@
         dom.previewMeta.textContent =
           "原图 " + item.origW + "×" + item.origH + " · 裁剪 " + c.w + "×" + c.h + " → " + s.width + "×" + s.height + " px";
 
+        var isPng8Active = s.fmtKey === "png" && Boolean(s.pngQuantize);
+        var fmtDisplay = isPng8Active
+          ? ("PNG-8" + (item.actualColors ? " · " + item.actualColors + "色" : ""))
+          : fmt.label;
+        var isOver = !item.compliant && maxBytes > 0 && item.sizeBytes != null;
+
         dom.badgeDim.textContent = s.width + "×" + s.height;
         dom.badgeRatio.textContent = ratioInfo.text;
-        dom.badgeFmt.textContent = fmt.label;
+        dom.badgeFmt.textContent = fmtDisplay;
         dom.badgeSize.textContent = U.formatBytes(item.sizeBytes);
+        dom.badgeSize.className = "chip" + (isOver ? " is-err" : "");
 
-        var statusText = maxBytes > 0 ? (item.compliant ? "合规 ✓" : "超限") : "就绪 ✓";
+        var statusText = maxBytes > 0 ? (item.compliant ? "合规 ✓" : "⚠️ 超限") : "就绪 ✓";
         dom.badgeStatus.textContent = statusText;
         dom.badgeStatus.className = "chip " + (item.compliant ? "is-ok" : "is-err");
 
-        if (item.actualQuality != null) {
+        if (isPng8Active) {
+          dom.qualityReadout.textContent = "PNG-8 · " + (item.actualColors || Enc.qualityToPng8Colors(s.quality)) + "色";
+        } else if (item.actualQuality != null) {
           dom.qualityReadout.textContent = "实际画质 " + Math.round(item.actualQuality * 100) + "%";
         } else {
           dom.qualityReadout.textContent = "无损 " + fmt.label;
         }
 
-        if (!item.compliant && maxBytes > 0 && item.sizeBytes != null) {
+        if (isOver) {
           var delta = item.sizeBytes - maxBytes;
           dom.overlimitAlert.hidden = false;
+          dom.quickFixPng8Btn.hidden = !(s.fmtKey === "png" && !s.pngQuantize);
           dom.quickFixJpgBtn.hidden = s.fmtKey === "jpg";
           dom.quickFixWebpBtn.hidden = s.fmtKey === "webp";
           dom.overlimitDesc.textContent =
-            fmt.label + " 当前 " + U.formatBytes(item.sizeBytes) + "，超出上限 " + U.formatBytes(maxBytes) + "（多出 " + U.formatBytes(delta) + "）：";
+            fmtDisplay + " 当前 " + U.formatBytes(item.sizeBytes) + "，超出上限 " + U.formatBytes(maxBytes) + "（多出 " + U.formatBytes(delta) + "）：";
         } else {
           dom.overlimitAlert.hidden = true;
         }
 
-        var compactLine = s.width + "×" + s.height + " · " + fmt.label + " · " + U.formatBytes(item.sizeBytes);
-        dom.exportSummary.textContent = compactLine + (item.compliant ? " · ✓" : " · 超限");
+        // Update #exportFormatHint inline notice box
+        dom.exportFormatHint.classList.remove("is-info", "is-ok", "is-danger");
+        if (isOver) {
+          var overDelta = item.sizeBytes - maxBytes;
+          dom.exportFormatHint.hidden = false;
+          dom.exportFormatHint.classList.add("is-danger");
+          dom.exportFormatHintTitle.textContent = "⚠️ 当前体积已超限（" + U.formatBytes(item.sizeBytes) + " / 上限 " + U.formatBytes(maxBytes) + "，多出 " + U.formatBytes(overDelta) + "）";
+          if (s.fmtKey === "png" && !s.pngQuantize) {
+            dom.exportFormatHintText.textContent = "无损 PNG 不会随画质滑块压缩；建议开启「PNG 减色压缩（PNG-8）」，或直接切换为 WEBP / JPG。";
+          } else if (isPng8Active) {
+            dom.exportFormatHintText.textContent = "已降至 " + (item.actualColors || 16) + " 色仍超出目标体积，可切换为 WEBP / JPG 或适当缩小输出分辨率。";
+          } else if (s.fmtKey === "bmp" || s.fmtKey === "ico") {
+            dom.exportFormatHintText.textContent = "BMP / ICO 为无损或图标格式，不支持画质压缩；需要更小体积请切换为 JPG / WEBP。";
+          } else {
+            dom.exportFormatHintText.textContent = "已压缩至最低画质仍超出上限，建议切换为 WEBP 或适当缩小输出尺寸。";
+          }
+          dom.exportFormatHintActions.hidden = false;
+          dom.hintEnablePng8Btn.hidden = !(s.fmtKey === "png" && !s.pngQuantize);
+          dom.hintSwitchWebpBtn.hidden = s.fmtKey === "webp";
+          dom.hintSwitchJpgBtn.hidden = s.fmtKey === "jpg";
+        } else if (s.fmtKey === "png" && !s.pngQuantize) {
+          dom.exportFormatHint.hidden = false;
+          dom.exportFormatHint.classList.add("is-info");
+          dom.exportFormatHintTitle.textContent = "ℹ️ 无损 PNG 说明";
+          dom.exportFormatHintText.textContent = "无损 PNG 不会随画质滑块压缩；若需压进目标体积，可开启上方「PNG 减色压缩」，或改用 JPG / WEBP。";
+          dom.exportFormatHintActions.hidden = true;
+        } else if (isPng8Active) {
+          dom.exportFormatHint.hidden = false;
+          dom.exportFormatHint.classList.add("is-ok");
+          dom.exportFormatHintTitle.textContent = "✓ 已开启 PNG-8 减色压缩（" + (item.actualColors || Enc.qualityToPng8Colors(s.quality)) + "色）";
+          dom.exportFormatHintText.textContent = "画质越高保留颜色越多（16–256 色）；开启自动压缩时会自动降色以贴近目标体积。";
+          dom.exportFormatHintActions.hidden = true;
+        } else if (s.fmtKey === "bmp" || s.fmtKey === "ico") {
+          dom.exportFormatHint.hidden = false;
+          dom.exportFormatHint.classList.add("is-info");
+          dom.exportFormatHintTitle.textContent = "ℹ️ 无损 / 图标格式说明";
+          dom.exportFormatHintText.textContent = "BMP / ICO 为无损或图标格式，不支持画质压缩；需要更小体积请改用 JPG / WEBP。";
+          dom.exportFormatHintActions.hidden = true;
+        } else {
+          dom.exportFormatHint.hidden = true;
+        }
+
+        // Bottom export summary bar & mobile sticky bar (unmistakable red when over-limit!)
+        var compactLine = s.width + "×" + s.height + " · " + fmtDisplay + " · " + U.formatBytes(item.sizeBytes);
+        dom.exportSummary.classList.toggle("is-overlimit", isOver);
+        dom.mobileBarMeta.classList.toggle("is-overlimit", isOver);
+        if (isOver) {
+          dom.exportSummary.innerHTML = compactLine + '<span class="overlimit-pill">⚠️ 超限</span>';
+          dom.mobileBarMeta.innerHTML = fmtDisplay + " · " + U.formatBytes(item.sizeBytes) + '<span class="overlimit-pill">⚠️ 超限</span>';
+        } else {
+          dom.exportSummary.textContent = compactLine + " · ✓";
+          dom.mobileBarMeta.textContent = fmtDisplay + " · " + U.formatBytes(item.sizeBytes) + " · " + statusText;
+        }
         dom.mobileBarDim.textContent = s.width + "×" + s.height;
-        dom.mobileBarMeta.textContent = fmt.label + " · " + U.formatBytes(item.sizeBytes) + " · " + statusText;
       }
 
       renderThumbList();
@@ -694,7 +778,7 @@
       for (var i = 0; i < Store.items.length; i++) {
         (function (item, index) {
           var card = document.createElement("div");
-          card.className = "thumb-card" + (item.id === Store.selectedId ? " is-selected" : "");
+          card.className = "thumb-card" + (item.id === Store.selectedId ? " is-selected" : "") + (!item.compliant ? " is-overlimit" : "");
           card.setAttribute("role", "listitem");
           card.setAttribute("draggable", "true");
           card.addEventListener("click", function () { selectItem(item.id); });
@@ -1429,6 +1513,40 @@
       var item = Store.getSelectedItem();
       if (!item) return;
       item.settings.autoCompress = e.target.checked;
+      scheduleUpdate(true, true);
+    });
+
+    dom.pngQuantizeToggle.addEventListener("change", function (e) {
+      var item = Store.getSelectedItem();
+      if (!item) return;
+      item.settings.pngQuantize = e.target.checked;
+      scheduleUpdate(true, true);
+    });
+
+    function enablePng8QuickFix() {
+      var item = Store.getSelectedItem();
+      if (!item) return;
+      item.settings.fmtKey = "png";
+      item.settings.pngQuantize = true;
+      item.settings.autoCompress = true;
+      scheduleUpdate(true, true);
+      showToast("已开启 PNG-8 减色压缩");
+    }
+
+    dom.quickFixPng8Btn.addEventListener("click", enablePng8QuickFix);
+    dom.hintEnablePng8Btn.addEventListener("click", enablePng8QuickFix);
+    dom.hintSwitchWebpBtn.addEventListener("click", function () {
+      var item = Store.getSelectedItem();
+      if (!item) return;
+      item.settings.fmtKey = "webp";
+      item.settings.autoCompress = true;
+      scheduleUpdate(true, true);
+    });
+    dom.hintSwitchJpgBtn.addEventListener("click", function () {
+      var item = Store.getSelectedItem();
+      if (!item) return;
+      item.settings.fmtKey = "jpg";
+      item.settings.autoCompress = true;
       scheduleUpdate(true, true);
     });
 

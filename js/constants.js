@@ -62,6 +62,7 @@
         ratioH: 16,
 
         fmtKey: "png",
+        pngQuantize: false,
         sizeLimitVal: 0,
         sizeLimitUnit: "KB",
         quality: 92,

@@ -87,6 +87,7 @@
               <span id="overlimitDesc">当前体积超限，可一键快速调整：</span>
             </div>
             <div class="inline-alert-actions">
+              <button id="quickFixPng8Btn" class="btn btn-sm btn-primary" type="button" hidden>开启 PNG 减色</button>
               <button id="quickFixJpgBtn" class="btn btn-sm btn-primary" type="button">转 JPG</button>
               <button id="quickFixWebpBtn" class="btn btn-sm btn-secondary" type="button">转 WEBP</button>
               <button id="quickFixScaleBtn" class="btn btn-sm btn-secondary" type="button">按比例缩尺寸</button>
@@ -467,7 +468,28 @@
                   </div>
                 </div>
 
-                <div id="lossyQualityField" class="field" hidden>
+                <label id="pngQuantizeRow" class="toggle-row toggle-row-rich">
+                  <div class="toggle-copy">
+                    <span>PNG 减色压缩（PNG-8）</span>
+                    <small class="toggle-sub">可选 · 减少颜色数以大幅缩小体积（类似 TinyPNG）</small>
+                  </div>
+                  <input id="pngQuantizeToggle" type="checkbox" />
+                  <span class="switch-ui"></span>
+                </label>
+
+                <div id="exportFormatHint" class="format-hint-card is-info" hidden>
+                  <div class="format-hint-body">
+                    <strong id="exportFormatHintTitle" class="format-hint-title">无损格式提示</strong>
+                    <p id="exportFormatHintText" class="format-hint-text"></p>
+                  </div>
+                  <div id="exportFormatHintActions" class="format-hint-actions" hidden>
+                    <button id="hintEnablePng8Btn" class="btn btn-xs btn-danger" type="button">开启 PNG 减色压缩</button>
+                    <button id="hintSwitchWebpBtn" class="btn btn-xs btn-secondary" type="button">切换 WEBP</button>
+                    <button id="hintSwitchJpgBtn" class="btn btn-xs btn-secondary" type="button">切换 JPG</button>
+                  </div>
+                </div>
+
+                <div id="lossyQualityField" class="field">
                   <div class="range-head">
                     <label for="qualityRange" class="field-label">导出画质</label>
                     <label class="inline-num-input">

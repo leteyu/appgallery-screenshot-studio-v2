@@ -177,6 +177,7 @@
           ts.ratioW = s.ratioW;
           ts.ratioH = s.ratioH;
           ts.fmtKey = s.fmtKey;
+          ts.pngQuantize = Boolean(s.pngQuantize);
           ts.sizeLimitVal = s.sizeLimitVal;
           ts.sizeLimitUnit = s.sizeLimitUnit;
           ts.quality = s.quality;
