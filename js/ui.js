@@ -680,11 +680,11 @@
 
       if (!item) {
         dom.previewMeta.textContent = "上传或粘贴图片即可开始自由编辑";
-        dom.overlimitAlert.hidden = true;
-        dom.quickFixPng8Btn.hidden = true;
-        dom.exportFormatHint.hidden = true;
-        dom.exportFormatHintActions.hidden = true;
-        dom.hintEnablePng8Btn.hidden = true;
+        setVisible(dom.overlimitAlert, false);
+        setVisible(dom.quickFixPng8Btn, false);
+        setVisible(dom.exportFormatHint, false);
+        setVisible(dom.exportFormatHintActions, false);
+        setVisible(dom.hintEnablePng8Btn, false);
         dom.exportSummary.classList.remove("is-overlimit");
         dom.mobileBarMeta.classList.remove("is-overlimit");
         dom.qualityReadout.textContent = "无损输出";
@@ -726,24 +726,24 @@
 
         if (isOver) {
           var delta = item.sizeBytes - maxBytes;
-          dom.overlimitAlert.hidden = false;
-          dom.quickFixPng8Btn.hidden = !(s.fmtKey === "png" && !s.pngQuantize);
-          dom.quickFixJpgBtn.hidden = s.fmtKey === "jpg";
-          dom.quickFixWebpBtn.hidden = s.fmtKey === "webp";
+          setVisible(dom.overlimitAlert, true);
+          setVisible(dom.quickFixPng8Btn, (s.fmtKey === "png" && !s.pngQuantize));
+          setVisible(dom.quickFixJpgBtn, !(s.fmtKey === "jpg"));
+          setVisible(dom.quickFixWebpBtn, !(s.fmtKey === "webp"));
           dom.overlimitDesc.textContent =
             fmtDisplay + " 当前 " + U.formatBytes(item.sizeBytes) + "，超出上限 " + U.formatBytes(maxBytes) + "（多出 " + U.formatBytes(delta) + "）：";
         } else {
-          dom.overlimitAlert.hidden = true;
-          dom.quickFixPng8Btn.hidden = true;
-          dom.quickFixJpgBtn.hidden = true;
-          dom.quickFixWebpBtn.hidden = true;
+          setVisible(dom.overlimitAlert, false);
+          setVisible(dom.quickFixPng8Btn, false);
+          setVisible(dom.quickFixJpgBtn, false);
+          setVisible(dom.quickFixWebpBtn, false);
         }
 
         // Update #exportFormatHint inline notice box
         dom.exportFormatHint.classList.remove("is-info", "is-ok", "is-danger");
         if (isOver) {
           var overDelta = item.sizeBytes - maxBytes;
-          dom.exportFormatHint.hidden = false;
+          setVisible(dom.exportFormatHint, true);
           dom.exportFormatHint.classList.add("is-danger");
           dom.exportFormatHintTitle.textContent = "⚠️ 当前体积已超限（" + U.formatBytes(item.sizeBytes) + " / 上限 " + U.formatBytes(maxBytes) + "，多出 " + U.formatBytes(overDelta) + "）";
           if (s.fmtKey === "png" && !s.pngQuantize) {
@@ -755,43 +755,43 @@
           } else {
             dom.exportFormatHintText.textContent = "已压缩至最低画质仍超出上限，建议切换为 WEBP 或适当缩小输出尺寸。";
           }
-          dom.exportFormatHintActions.hidden = false;
-          dom.hintEnablePng8Btn.hidden = !(s.fmtKey === "png" && !s.pngQuantize);
-          dom.hintSwitchWebpBtn.hidden = s.fmtKey === "webp";
-          dom.hintSwitchJpgBtn.hidden = s.fmtKey === "jpg";
+          setVisible(dom.exportFormatHintActions, true);
+          setVisible(dom.hintEnablePng8Btn, (s.fmtKey === "png" && !s.pngQuantize));
+          setVisible(dom.hintSwitchWebpBtn, !(s.fmtKey === "webp"));
+          setVisible(dom.hintSwitchJpgBtn, !(s.fmtKey === "jpg"));
         } else if (s.fmtKey === "png" && !s.pngQuantize) {
-          dom.exportFormatHint.hidden = false;
+          setVisible(dom.exportFormatHint, true);
           dom.exportFormatHint.classList.add("is-info");
           dom.exportFormatHintTitle.textContent = "ℹ️ 无损 PNG 说明";
           dom.exportFormatHintText.textContent = "无损 PNG 不会随画质滑块压缩；若需压进目标体积，可开启上方「PNG 减色压缩」，或改用 JPG / WEBP。";
-          dom.exportFormatHintActions.hidden = true;
-          dom.hintEnablePng8Btn.hidden = true;
-          dom.hintSwitchWebpBtn.hidden = true;
-          dom.hintSwitchJpgBtn.hidden = true;
+          setVisible(dom.exportFormatHintActions, false);
+          setVisible(dom.hintEnablePng8Btn, false);
+          setVisible(dom.hintSwitchWebpBtn, false);
+          setVisible(dom.hintSwitchJpgBtn, false);
         } else if (isPng8Active) {
-          dom.exportFormatHint.hidden = false;
+          setVisible(dom.exportFormatHint, true);
           dom.exportFormatHint.classList.add("is-ok");
           dom.exportFormatHintTitle.textContent = "✓ 已开启 PNG-8 减色压缩（" + (item.actualColors || Enc.qualityToPng8Colors(s.quality)) + "色）";
           dom.exportFormatHintText.textContent = "画质越高保留颜色越多（16–256 色）；开启自动压缩时会自动降色以贴近目标体积。";
-          dom.exportFormatHintActions.hidden = true;
-          dom.hintEnablePng8Btn.hidden = true;
-          dom.hintSwitchWebpBtn.hidden = true;
-          dom.hintSwitchJpgBtn.hidden = true;
+          setVisible(dom.exportFormatHintActions, false);
+          setVisible(dom.hintEnablePng8Btn, false);
+          setVisible(dom.hintSwitchWebpBtn, false);
+          setVisible(dom.hintSwitchJpgBtn, false);
         } else if (s.fmtKey === "bmp" || s.fmtKey === "ico") {
-          dom.exportFormatHint.hidden = false;
+          setVisible(dom.exportFormatHint, true);
           dom.exportFormatHint.classList.add("is-info");
           dom.exportFormatHintTitle.textContent = "ℹ️ 无损 / 图标格式说明";
           dom.exportFormatHintText.textContent = "BMP / ICO 为无损或图标格式，不支持画质压缩；需要更小体积请改用 JPG / WEBP。";
-          dom.exportFormatHintActions.hidden = true;
-          dom.hintEnablePng8Btn.hidden = true;
-          dom.hintSwitchWebpBtn.hidden = true;
-          dom.hintSwitchJpgBtn.hidden = true;
+          setVisible(dom.exportFormatHintActions, false);
+          setVisible(dom.hintEnablePng8Btn, false);
+          setVisible(dom.hintSwitchWebpBtn, false);
+          setVisible(dom.hintSwitchJpgBtn, false);
         } else {
-          dom.exportFormatHint.hidden = true;
-          dom.exportFormatHintActions.hidden = true;
-          dom.hintEnablePng8Btn.hidden = true;
-          dom.hintSwitchWebpBtn.hidden = true;
-          dom.hintSwitchJpgBtn.hidden = true;
+          setVisible(dom.exportFormatHint, false);
+          setVisible(dom.exportFormatHintActions, false);
+          setVisible(dom.hintEnablePng8Btn, false);
+          setVisible(dom.hintSwitchWebpBtn, false);
+          setVisible(dom.hintSwitchJpgBtn, false);
         }
 
         // Bottom export summary bar & mobile sticky bar (unmistakable red when over-limit!)
