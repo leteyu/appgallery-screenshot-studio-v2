@@ -33,7 +33,7 @@
       { label: "公众号 900×383",   w: 900,  h: 383 }
     ],
 
-    RATIO_PRESETS: ["free", "orig", "9:16", "16:9", "3:4", "4:3", "1:1", "4:5", "2:3", "21:9"],
+    RATIO_PRESETS: ["free", "orig", "9:16", "16:9", "3:4", "4:3", "1:1", "4:5", "2:3", "3:2", "21:9"],
 
     SIZE_LIMIT_PRESETS: [
       { label: "不限",   val: 0,   unit: "KB" },
@@ -56,7 +56,7 @@
       return {
         width: 1080,
         height: 1920,
-        lockAspect: true,
+        lockAspect: false,
         ratioMode: "9:16",
         ratioW: 9,
         ratioH: 16,

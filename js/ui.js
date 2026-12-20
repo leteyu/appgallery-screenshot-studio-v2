@@ -74,6 +74,8 @@
       inspectorCard: document.getElementById("inspectorCard"),
       inspectorTabs: document.getElementById("inspectorTabs"),
       followOrigSizeBtn: document.getElementById("followOrigSizeBtn"),
+      smartMatchRatioBtn: document.getElementById("smartMatchRatioBtn"),
+      ratioSmartHint: document.getElementById("ratioSmartHint"),
       resPresetGroup: document.getElementById("resPresetGroup"),
       outWidthInput: document.getElementById("outWidthInput"),
       outHeightInput: document.getElementById("outHeightInput"),
@@ -364,6 +366,23 @@
               })
             : C.createDefaultSettings(img.naturalWidth, img.naturalHeight);
 
+          if (Store.ruleMode === "appgallery") {
+            baseSettings.width = 1080;
+            baseSettings.height = 1920;
+            baseSettings.ratioMode = "9:16";
+            baseSettings.ratioW = 9;
+            baseSettings.ratioH = 16;
+            baseSettings.lockAspect = true;
+            if (baseSettings.fmtKey === "webp") { baseSettings.sizeLimitVal = 200; baseSettings.sizeLimitUnit = "KB"; }
+            else if (baseSettings.fmtKey === "png" || baseSettings.fmtKey === "jpg" || baseSettings.fmtKey === "jpeg") {
+              baseSettings.sizeLimitVal = 5; baseSettings.sizeLimitUnit = "MB";
+            }
+          } else {
+            applySmartRatioFromSource(baseSettings, img.naturalWidth, img.naturalHeight, true);
+            baseSettings.lockAspect = false;
+            baseSettings.cropLockRatio = false;
+          }
+
           var item = Store.createItem({
             name: toLoad[i].name || ("粘贴图片-" + Store.nextId + ".png"),
             img: img,
@@ -481,6 +500,12 @@
       }
 
       setActiveByAttr(dom.ratioPresetGroup, ".pill-btn", "data-ratio", s.ratioMode);
+      if (dom.ratioSmartHint) {
+        var smart = U.findBestAspectRatio(s.width, s.height);
+        dom.ratioSmartHint.textContent = smart.matched
+          ? "智能匹配：" + smart.id + " · " + s.width + "×" + s.height
+          : "自定义比例 " + Number(s.ratioW) + ":" + Number(s.ratioH);
+      }
       U.setInputValueSafe(dom.ratioWInput, Number(s.ratioW.toFixed(3)));
       U.setInputValueSafe(dom.ratioHInput, Number(s.ratioH.toFixed(3)));
 
@@ -1019,6 +1044,32 @@
       }
     });
 
+
+    function applySmartRatioFromSource(settings, srcW, srcH, useRecommendedSize) {
+      var best = U.findBestAspectRatio(srcW, srcH);
+      settings.ratioW = best.ratioW;
+      settings.ratioH = best.ratioH;
+      settings.ratioMode = best.matched ? best.id : "free";
+      if (useRecommendedSize) {
+        if (best.matched) {
+          settings.width = best.width;
+          settings.height = best.height;
+        } else {
+          settings.width = U.clampDim(srcW);
+          settings.height = U.clampDim(srcH);
+        }
+      }
+      return best;
+    }
+
+    function refreshSmartRatioFromCurrentSize(settings) {
+      var best = U.findBestAspectRatio(settings.width, settings.height);
+      settings.ratioW = best.ratioW;
+      settings.ratioH = best.ratioH;
+      settings.ratioMode = best.matched ? best.id : "free";
+      return best;
+    }
+
     /* --- Safe Numeric Input Bindings --- */
     function applyWidthValue(w, immediate) {
       var item = Store.getSelectedItem();
@@ -1028,8 +1079,7 @@
       if (s.lockAspect && s.ratioW > 0 && s.ratioH > 0) {
         s.height = U.clampDim((w * s.ratioH) / s.ratioW);
       } else {
-        var r = U.computeGcdRatio(s.width, s.height);
-        s.ratioW = r.rw; s.ratioH = r.rh; s.ratioMode = "free";
+        refreshSmartRatioFromCurrentSize(s);
       }
       scheduleUpdate(immediate, immediate);
     }
@@ -1042,8 +1092,7 @@
       if (s.lockAspect && s.ratioW > 0 && s.ratioH > 0) {
         s.width = U.clampDim((h * s.ratioW) / s.ratioH);
       } else {
-        var r = U.computeGcdRatio(s.width, s.height);
-        s.ratioW = r.rw; s.ratioH = r.rh; s.ratioMode = "free";
+        refreshSmartRatioFromCurrentSize(s);
       }
       scheduleUpdate(immediate, immediate);
     }
@@ -1066,8 +1115,13 @@
       var item = Store.getSelectedItem();
       if (!item) return;
       var s = item.settings;
-      s.ratioW = rw; s.ratioH = rh; s.lockAspect = true; s.ratioMode = "free";
-      s.height = U.clampDim((s.width * rh) / rw);
+      var best = U.findBestAspectRatio(rw, rh);
+      s.ratioW = rw;
+      s.ratioH = rh;
+      s.ratioMode = best.matched ? best.id : "free";
+      var fitted = U.fitSizeToRatio(s.width, s.height, rw, rh);
+      s.width = fitted.width;
+      s.height = fitted.height;
       scheduleUpdate(immediate, immediate);
     }
 
@@ -1242,6 +1296,27 @@
       item.settings.ratioH = r.rh;
       item.settings.ratioMode = (r.rw <= 32 && r.rh <= 32) ? (r.rw + ":" + r.rh) : "free";
       scheduleUpdate(true, true);
+    });
+
+    dom.smartMatchRatioBtn.addEventListener("click", function () {
+      var item = Store.getSelectedItem();
+      if (!item) return;
+      var s = item.settings;
+      var best = U.findBestAspectRatio(item.origW, item.origH);
+      s.ratioW = best.ratioW;
+      s.ratioH = best.ratioH;
+      s.ratioMode = best.matched ? best.id : "free";
+      if (best.matched) {
+        s.width = best.width;
+        s.height = best.height;
+      } else {
+        s.width = U.clampDim(item.origW);
+        s.height = U.clampDim(item.origH);
+      }
+      scheduleUpdate(true, true);
+      showToast(best.matched
+        ? "已智能匹配 " + best.id + "（" + s.width + "×" + s.height + "）"
+        : "未匹配到标准比例，已按原图尺寸输出 " + s.width + "×" + s.height);
     });
 
     dom.followOrigSizeBtn.addEventListener("click", function () {

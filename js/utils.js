@@ -39,6 +39,78 @@
     return { rw: rw, rh: rh, text: text };
   }
 
+
+  var STANDARD_RATIOS = [
+    { id: "9:16",  ratioW: 9,  ratioH: 16, width: 1080, height: 1920 },
+    { id: "16:9",  ratioW: 16, ratioH: 9,  width: 1920, height: 1080 },
+    { id: "3:4",   ratioW: 3,  ratioH: 4,  width: 1200, height: 1600 },
+    { id: "4:3",   ratioW: 4,  ratioH: 3,  width: 1600, height: 1200 },
+    { id: "1:1",   ratioW: 1,  ratioH: 1,  width: 1080, height: 1080 },
+    { id: "4:5",   ratioW: 4,  ratioH: 5,  width: 1080, height: 1350 },
+    { id: "2:3",   ratioW: 2,  ratioH: 3,  width: 1200, height: 1800 },
+    { id: "3:2",   ratioW: 3,  ratioH: 2,  width: 1800, height: 1200 },
+    { id: "21:9",  ratioW: 21, ratioH: 9,  width: 2520, height: 1080 }
+  ];
+
+  function cleanRatioPair(w, h) {
+    var g = gcd(w, h);
+    var rw = Math.round(w / g);
+    var rh = Math.round(h / g);
+    if (rw <= 40 && rh <= 40 && Number.isInteger(w) && Number.isInteger(h)) {
+      return { ratioW: rw, ratioH: rh };
+    }
+    var r = w / h;
+    if (r >= 1) return { ratioW: Number(r.toFixed(2)), ratioH: 1 };
+    return { ratioW: 1, ratioH: Number((1 / r).toFixed(2)) };
+  }
+
+  function findBestAspectRatio(w, h, tolerance) {
+    var tol = tolerance == null ? 0.035 : tolerance;
+    w = Number(w); h = Number(h);
+    if (!(w > 0) || !(h > 0)) {
+      return { id: "free", ratioW: 1, ratioH: 1, label: "自定义比例", matched: false };
+    }
+    var r = w / h;
+    var best = null;
+    var bestErr = Infinity;
+    for (var i = 0; i < STANDARD_RATIOS.length; i++) {
+      var std = STANDARD_RATIOS[i];
+      var err = Math.abs(r - std.ratioW / std.ratioH) / (std.ratioW / std.ratioH);
+      if (err < bestErr) { bestErr = err; best = std; }
+    }
+    if (best && bestErr <= tol + 1e-12) {
+      return {
+        id: best.id,
+        ratioW: best.ratioW,
+        ratioH: best.ratioH,
+        label: best.id,
+        width: best.width,
+        height: best.height,
+        error: bestErr,
+        matched: true
+      };
+    }
+    var pair = cleanRatioPair(w, h);
+    return { id: "free", ratioW: pair.ratioW, ratioH: pair.ratioH, label: "自定义比例", error: bestErr, matched: false };
+  }
+
+  // Recompute output size for a ratio, preserving the current major (larger) dimension.
+  function fitSizeToRatio(curW, curH, ratioW, ratioH) {
+    var major = Math.max(curW, curH);
+    var nw, nh;
+    if (ratioW >= ratioH) {
+      nw = major;
+      nh = Math.round(major * ratioH / ratioW);
+    } else {
+      nh = major;
+      nw = Math.round(major * ratioW / ratioH);
+    }
+    var scale = Math.min(1, 8192 / Math.max(nw, nh));
+    nw = Math.round(nw * scale);
+    nh = Math.round(nh * scale);
+    return { width: clampDim(nw), height: clampDim(nh) };
+  }
+
   function formatBytes(bytes) {
     if (bytes == null) return "--";
     if (bytes < 1024) return bytes + " B";
@@ -159,6 +231,8 @@
     clampDim: clampDim,
     gcd: gcd,
     computeGcdRatio: computeGcdRatio,
+    findBestAspectRatio: findBestAspectRatio,
+    fitSizeToRatio: fitSizeToRatio,
     formatBytes: formatBytes,
     getMaxBytes: getMaxBytes,
     getRelativeLuminance: getRelativeLuminance,

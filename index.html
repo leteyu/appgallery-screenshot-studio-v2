@@ -195,7 +195,7 @@
                         <path d="M5.5 7.5V5.2a2.5 2.5 0 0 1 5 0v2.3"></path>
                       </svg>
                       <span>锁定比例</span>
-                      <input id="lockAspectToggle" type="checkbox" checked />
+                      <input id="lockAspectToggle" type="checkbox" />
                       <span class="switch-ui"></span>
                     </label>
                   </div>
@@ -223,7 +223,10 @@
 
                   <div class="dim-sub-row">
                     <span class="muted-text">支持 16 ~ 8192 px，按回车或失焦生效</span>
-                    <button id="followOrigSizeBtn" class="link-btn" type="button">跟随原图尺寸</button>
+                    <span class="dim-sub-actions">
+                      <button id="smartMatchRatioBtn" class="link-btn" type="button">智能匹配比例</button>
+                      <button id="followOrigSizeBtn" class="link-btn" type="button">跟随原图尺寸</button>
+                    </span>
                   </div>
                 </div>
 
@@ -254,8 +257,10 @@
                     <button type="button" class="pill-btn" data-ratio="1:1">1:1</button>
                     <button type="button" class="pill-btn" data-ratio="4:5">4:5</button>
                     <button type="button" class="pill-btn" data-ratio="2:3">2:3</button>
+                    <button type="button" class="pill-btn" data-ratio="3:2">3:2</button>
                     <button type="button" class="pill-btn" data-ratio="21:9">21:9</button>
                   </div>
+                  <p id="ratioSmartHint" class="ratio-smart-hint">智能匹配：9:16</p>
                   <div class="ratio-custom-row">
                     <label class="dim-field compact">
                       <span class="dim-tag">宽比</span>
