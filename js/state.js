@@ -52,6 +52,7 @@
           img: meta.img || null,
           origW: meta.origW || 1080,
           origH: meta.origH || 1920,
+          origBytes: meta.origBytes != null ? meta.origBytes : null,
           settings: settings,
           blob: null,
           sizeBytes: null,

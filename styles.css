@@ -2094,3 +2094,102 @@ input[type="range"] {
 [data-theme="dark"] .thumb-card.is-overlimit .thumb-meta span {
   color: #F87171;
 }
+
+
+/* Live 「更新后照片规格」 debug panel */
+.photo-spec-panel {
+  margin: 12px 14px 14px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  min-width: 0;
+}
+
+.photo-spec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.photo-spec-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-secondary);
+}
+
+.photo-spec-tag {
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.photo-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+}
+
+.spec-cell {
+  min-width: 0;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.spec-cell dt {
+  font-size: 10.5px;
+  color: var(--muted);
+  margin: 0 0 2px;
+}
+
+.spec-cell dd {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.spec-cell dd.spec-sub {
+  margin-top: 1px;
+  font-size: 10.5px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.spec-cell dd.is-overlimit {
+  color: #DC2626;
+  font-weight: 700;
+}
+
+.spec-cell dd.is-ok {
+  color: var(--ok-ink);
+}
+
+[data-theme="dark"] .spec-cell dd.is-overlimit {
+  color: #F87171;
+}
+
+@media (max-width: 720px) {
+  .photo-spec-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .photo-spec-panel {
+    margin: 10px 10px 12px;
+  }
+}

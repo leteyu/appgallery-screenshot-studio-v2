@@ -6,7 +6,7 @@
   <meta name="description" content="应用截图工坊：纯本地浏览器运行的全尺寸、全比例、全格式、全体积控制图片与截图处理工具，支持自由框选裁剪、缩放平移旋转与一键 ZIP 打包。" />
   <title>应用截图工坊 · 全尺寸全格式自由裁剪</title>
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=20261221b" />
+  <link rel="stylesheet" href="./styles.css?v=20261221c" />
   <script>
     (function () {
       try {
@@ -151,6 +151,22 @@
               </div>
             </div>
           </div>
+
+          <!-- Live updated photo spec debug panel -->
+          <section id="photoSpecPanel" class="photo-spec-panel" aria-label="更新后照片规格" hidden>
+            <div class="photo-spec-head">
+              <span class="photo-spec-title"><span class="photo-spec-tag">DEBUG</span>更新后照片规格</span>
+              <button id="copySpecsBtn" class="btn btn-xs btn-secondary" type="button">复制规格</button>
+            </div>
+            <dl id="photoSpecGrid" class="photo-spec-grid">
+              <div class="spec-cell"><dt>输出尺寸</dt><dd id="specDims">—</dd><dd id="specDimsSub" class="spec-sub">—</dd></div>
+              <div class="spec-cell"><dt>输出比例</dt><dd id="specRatio">—</dd><dd id="specRatioSub" class="spec-sub">—</dd></div>
+              <div class="spec-cell"><dt>导出格式</dt><dd id="specFormat">—</dd><dd id="specFormatSub" class="spec-sub">—</dd></div>
+              <div class="spec-cell"><dt>输出体积</dt><dd id="specSize">—</dd><dd id="specSizeSub" class="spec-sub">—</dd></div>
+              <div class="spec-cell"><dt>裁剪与变换</dt><dd id="specCrop">—</dd><dd id="specCropSub" class="spec-sub">—</dd></div>
+              <div class="spec-cell"><dt>合规状态</dt><dd id="specCompliance">—</dd><dd id="specComplianceSub" class="spec-sub">—</dd></div>
+            </dl>
+          </section>
         </div>
 
         <!-- Thumbnail Queue -->
@@ -548,12 +564,12 @@
   <input id="fileInput" type="file" accept="image/*" multiple hidden />
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script defer src="./js/constants.js?v=20261221b"></script>
-  <script defer src="./js/utils.js?v=20261221b"></script>
-  <script defer src="./js/state.js?v=20261221b"></script>
-  <script defer src="./js/encoders.js?v=20261221b"></script>
-  <script defer src="./js/renderer.js?v=20261221b"></script>
-  <script defer src="./js/crop-canvas.js?v=20261221b"></script>
-  <script defer src="./js/ui.js?v=20261221b"></script>
+  <script defer src="./js/constants.js?v=20261221c"></script>
+  <script defer src="./js/utils.js?v=20261221c"></script>
+  <script defer src="./js/state.js?v=20261221c"></script>
+  <script defer src="./js/encoders.js?v=20261221c"></script>
+  <script defer src="./js/renderer.js?v=20261221c"></script>
+  <script defer src="./js/crop-canvas.js?v=20261221c"></script>
+  <script defer src="./js/ui.js?v=20261221c"></script>
 </body>
 </html>

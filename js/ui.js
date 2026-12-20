@@ -145,6 +145,20 @@
       downloadSingleBtn: document.getElementById("downloadSingleBtn"),
       downloadEachBtn: document.getElementById("downloadEachBtn"),
       exportSummary: document.getElementById("exportSummary"),
+      photoSpecPanel: document.getElementById("photoSpecPanel"),
+      copySpecsBtn: document.getElementById("copySpecsBtn"),
+      specDims: document.getElementById("specDims"),
+      specDimsSub: document.getElementById("specDimsSub"),
+      specRatio: document.getElementById("specRatio"),
+      specRatioSub: document.getElementById("specRatioSub"),
+      specFormat: document.getElementById("specFormat"),
+      specFormatSub: document.getElementById("specFormatSub"),
+      specSize: document.getElementById("specSize"),
+      specSizeSub: document.getElementById("specSizeSub"),
+      specCrop: document.getElementById("specCrop"),
+      specCropSub: document.getElementById("specCropSub"),
+      specCompliance: document.getElementById("specCompliance"),
+      specComplianceSub: document.getElementById("specComplianceSub"),
 
       mobileExportBar: document.getElementById("mobileExportBar"),
       mobileBarDim: document.getElementById("mobileBarDim"),
@@ -420,6 +434,7 @@
             img: img,
             origW: img.naturalWidth,
             origH: img.naturalHeight,
+            origBytes: typeof toLoad[i].size === "number" ? toLoad[i].size : null,
             settings: baseSettings
           });
           added.push(item);
@@ -689,6 +704,7 @@
         dom.mobileBarMeta.classList.remove("is-overlimit");
         dom.qualityReadout.textContent = "无损输出";
         dom.exportSummary.textContent = "上传图片后即可自由编辑并导出";
+        setVisible(dom.photoSpecPanel, false);
       } else {
         var s = item.settings;
         var fmt = C.FORMATS[s.fmtKey];
@@ -809,6 +825,149 @@
       }
 
       renderThumbList();
+      updatePhotoSpecPanel();
+    }
+
+    function setVisible(el, visible) {
+      if (el) el.hidden = !visible;
+    }
+
+    var lastSpecSummary = "";
+
+    function formatThousands(n) {
+      return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    }
+
+    /* Live 「更新后照片规格」 debug panel — called at the end of every updateUI(),
+     * so it always reflects the same render result as the badges / summary / alerts. */
+    function updatePhotoSpecPanel() {
+      var item = Store.getSelectedItem();
+      if (!item) {
+        setVisible(dom.photoSpecPanel, false);
+        lastSpecSummary = "";
+        return;
+      }
+      setVisible(dom.photoSpecPanel, true);
+
+      var s = item.settings;
+      var fmt = C.FORMATS[s.fmtKey] || C.FORMATS.png;
+      var c = Ren.getValidCrop(item);
+      var maxBytes = U.getMaxBytes(s);
+      var size = item.sizeBytes;
+      var isOver = isItemOverLimit(item);
+      var isPng8 = s.fmtKey === "png" && Boolean(s.pngQuantize);
+
+      // 1. Output dimensions
+      var dims = s.width + " × " + s.height + " px";
+      var dimsSub = "原图 " + item.origW + " × " + item.origH + " px";
+
+      // 2. Output ratio
+      var outRatio = U.computeGcdRatio(s.width, s.height).text;
+      var origRatio = U.computeGcdRatio(item.origW, item.origH).text;
+      var ratioVal = s.height ? (s.width / s.height) : 0;
+      var ratio = outRatio + " (" + ratioVal.toFixed(3) + ")";
+      var sameRatio = Math.abs(s.width * item.origH - item.origW * s.height) <= Math.max(1, item.origW * s.height) * 0.005;
+      var ratioSub = "原图 " + origRatio + (sameRatio ? " · 一致" : " · 已变更");
+
+      // 3. Export format
+      var format, mime;
+      if (isPng8) {
+        format = "PNG-8 · " + (item.actualColors || Enc.qualityToPng8Colors(s.quality)) + "色";
+        mime = "image/png";
+      } else if (s.fmtKey === "png") {
+        format = "无损 PNG";
+        mime = fmt.mime;
+      } else if (fmt.lossy) {
+        format = fmt.label + (item.actualQuality != null ? " · 实际 " + Math.round(item.actualQuality * 100) + "%" : "");
+        mime = fmt.mime;
+      } else {
+        format = "无损 " + fmt.label;
+        mime = fmt.mime;
+      }
+      if (item.blob && item.blob.type) mime = item.blob.type;
+      var formatSub = mime + (item.fallbackUsed ? " · 已回退" : "");
+
+      // 4. Output size
+      var sizeText = size != null ? U.formatBytes(size) : "—";
+      var sizeSub = size != null ? formatThousands(size) + " B" : "—";
+      if (size != null && item.origBytes) {
+        var pct = (size - item.origBytes) / item.origBytes * 100;
+        sizeSub += " · 较原图 " + (pct > 0 ? "+" : "") + pct.toFixed(1) + "%";
+      }
+
+      // 5. Crop & transform
+      var fullCrop = c.x === 0 && c.y === 0 && c.w === item.origW && c.h === item.origH;
+      var crop = fullCrop ? "全图" : "X:" + c.x + " Y:" + c.y + " · " + c.w + "×" + c.h;
+      var tparts = ["缩放 " + Math.round(s.zoom || 100) + "%", "旋转 " + Math.round(s.rotate || 0) + "°"];
+      if (s.flipH) tparts.push("水平翻转");
+      if (s.flipV) tparts.push("垂直翻转");
+      if (s.panX || s.panY) tparts.push("平移 " + Math.round(s.panX || 0) + "," + Math.round(s.panY || 0));
+      var cropSub = tparts.join(" · ");
+
+      // 6. Compliance
+      var comp, compSub;
+      if (maxBytes <= 0) {
+        comp = "不限体积 · 就绪 ✓";
+        compSub = "未设置体积上限";
+      } else if (isOver) {
+        comp = "上限 " + U.formatBytes(maxBytes) + " · 超限 (+" + U.formatBytes(size - maxBytes) + ")";
+        compSub = "当前 " + sizeText + "，超出 " + formatThousands(size - maxBytes) + " B";
+      } else {
+        comp = "上限 " + U.formatBytes(maxBytes) + " · 合规 ✓";
+        compSub = size != null ? "剩余 " + U.formatBytes(maxBytes - size) : "—";
+      }
+
+      dom.specDims.textContent = dims;
+      dom.specDimsSub.textContent = dimsSub;
+      dom.specRatio.textContent = ratio;
+      dom.specRatioSub.textContent = ratioSub;
+      dom.specFormat.textContent = format;
+      dom.specFormatSub.textContent = formatSub;
+      dom.specSize.textContent = sizeText;
+      dom.specSizeSub.textContent = sizeSub;
+      dom.specSize.classList.toggle("is-overlimit", isOver);
+      dom.specSizeSub.classList.toggle("is-overlimit", isOver);
+      dom.specCrop.textContent = crop;
+      dom.specCropSub.textContent = cropSub;
+      dom.specCompliance.textContent = comp;
+      dom.specComplianceSub.textContent = compSub;
+      dom.specCompliance.classList.toggle("is-overlimit", isOver);
+      dom.specCompliance.classList.toggle("is-ok", maxBytes > 0 && !isOver);
+
+      lastSpecSummary = [
+        "更新后照片规格 · " + (item.name || ""),
+        "输出尺寸：" + dims + "（" + dimsSub + "）",
+        "输出比例：" + ratio + "（" + ratioSub + "）",
+        "导出格式：" + format + "（" + formatSub + "）",
+        "输出体积：" + sizeText + "（" + sizeSub + "）",
+        "裁剪与变换：" + crop + "（" + cropSub + "）",
+        "合规状态：" + comp + "（" + compSub + "）"
+      ].join("\n");
+    }
+
+    function copyTextFallback(text) {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    function copyPhotoSpecs() {
+      if (!lastSpecSummary) { showToast("请先上传图片"); return; }
+      var text = lastSpecSummary;
+      function done(ok) { showToast(ok ? "已复制更新后照片规格" : "复制失败，请手动选择文本"); }
+      if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(copyTextFallback(text)); });
+      } else {
+        done(copyTextFallback(text));
+      }
     }
 
     function renderThumbList() {
@@ -1562,6 +1721,8 @@
       item.settings.autoCompress = e.target.checked;
       scheduleUpdate(true, true);
     });
+
+    dom.copySpecsBtn.addEventListener("click", copyPhotoSpecs);
 
     dom.pngQuantizeToggle.addEventListener("change", function (e) {
       var item = Store.getSelectedItem();
