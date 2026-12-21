@@ -7,7 +7,7 @@
   if (typeof document === "undefined") return;
 
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var canHover = window.matchMedia && window.matchMedia("(hover: hover)").matches;
+  var isTouchPrimary = window.matchMedia && window.matchMedia("(hover: none), (pointer: coarse)").matches;
 
   /* ---------- Sliding segmented pill indicators ---------- */
   var groups = [];
@@ -32,15 +32,16 @@
     var act = g.el.querySelector(g.active);
     if (!act || !act.offsetWidth) { g.ind.style.opacity = "0"; return; }
     g.ind.style.opacity = "";
-    g.ind.style.setProperty("--fx-x", act.offsetLeft + "px");
-    g.ind.style.setProperty("--fx-y", act.offsetTop + "px");
-    g.ind.style.setProperty("--fx-w", act.offsetWidth + "px");
-    g.ind.style.setProperty("--fx-h", act.offsetHeight + "px");
+    g.ind.style.setProperty("--fx-x", Math.round(act.offsetLeft) + "px");
+    g.ind.style.setProperty("--fx-y", Math.round(act.offsetTop) + "px");
+    g.ind.style.setProperty("--fx-w", Math.round(act.offsetWidth) + "px");
+    g.ind.style.setProperty("--fx-h", Math.round(act.offsetHeight) + "px");
   }
   function placeAll() { groups.forEach(placeSegment); }
 
   /* ---------- Pointer spotlight on cards ---------- */
   function setupSpotlight() {
+    if (isTouchPrimary) return;
     var cards = document.querySelectorAll(".card");
     for (var i = 0; i < cards.length; i++) {
       (function (card) {
@@ -92,6 +93,7 @@
     if (tip) tip.classList.remove("is-visible");
   }
   function setupTooltips() {
+    if (isTouchPrimary) return;
     document.addEventListener("pointerover", function (e) {
       if (e.pointerType === "touch") return;
       var t = e.target.closest && e.target.closest("[title], [data-fx-title]");
@@ -232,6 +234,7 @@
       setupSlotBump();
       setupExportButtons();
       window.addEventListener("resize", placeAll);
+      window.addEventListener("orientationchange", function () { setTimeout(placeAll, 120); });
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeAll);
       setTimeout(placeAll, 300);
     } catch (e) {

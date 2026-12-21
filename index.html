@@ -2,11 +2,14 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F5F7" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E1014" />
+  <meta name="color-scheme" content="light dark" />
   <meta name="description" content="应用截图工坊：纯本地浏览器运行的全尺寸、全比例、全格式、全体积控制图片与截图处理工具，支持自由框选裁剪、缩放平移旋转与一键 ZIP 打包。" />
   <title>应用截图工坊 · 全尺寸全格式自由裁剪</title>
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=20261221d" />
+  <link rel="stylesheet" href="./styles.css?v=20261221e" />
   <script>
     (function () {
       try {
@@ -136,7 +139,7 @@
                 <canvas id="previewCanvas" width="1080" height="1920"></canvas>
               </div>
               <div class="stage-hint-bar">
-                <span>滚轮缩放 · 拖拽平移 · 双击重置</span>
+                <span class="hint-desktop">滚轮缩放 · 拖拽平移 · 双击重置</span><span class="hint-touch">双指缩放 · 单指拖动 · 双击重置</span>
                 <span id="stageZoomPill" class="stage-zoom-pill">100%</span>
               </div>
               <div id="renderSpinner" class="render-spinner" hidden>处理中…</div>
@@ -155,8 +158,14 @@
           <!-- Live updated photo spec debug panel -->
           <section id="photoSpecPanel" class="photo-spec-panel" aria-label="更新后照片规格" hidden>
             <div class="photo-spec-head">
-              <span class="photo-spec-title"><span class="photo-spec-tag">DEBUG</span>更新后照片规格</span>
-              <button id="copySpecsBtn" class="btn btn-xs btn-secondary" type="button">复制规格</button>
+              <div class="photo-spec-title-group">
+                <span class="photo-spec-title"><span class="photo-spec-tag">规格</span><span class="photo-spec-label">更新后照片规格</span></span>
+                <span id="specCollapsedSummary" class="spec-collapsed-summary">—</span>
+              </div>
+              <div class="photo-spec-actions">
+                <button id="toggleSpecPanelBtn" class="btn btn-xs btn-secondary" type="button" aria-expanded="true" aria-controls="photoSpecGrid">收起 ▴</button>
+                <button id="copySpecsBtn" class="btn btn-xs btn-secondary" type="button">复制</button>
+              </div>
             </div>
             <dl id="photoSpecGrid" class="photo-spec-grid">
               <div class="spec-cell"><dt>输出尺寸</dt><dd id="specDims">—</dd><dd id="specDimsSub" class="spec-sub">—</dd></div>
@@ -564,13 +573,13 @@
   <input id="fileInput" type="file" accept="image/*" multiple hidden />
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script defer src="./js/constants.js?v=20261221d"></script>
-  <script defer src="./js/utils.js?v=20261221d"></script>
-  <script defer src="./js/state.js?v=20261221d"></script>
-  <script defer src="./js/encoders.js?v=20261221d"></script>
-  <script defer src="./js/renderer.js?v=20261221d"></script>
-  <script defer src="./js/crop-canvas.js?v=20261221d"></script>
-  <script defer src="./js/ui.js?v=20261221d"></script>
-  <script defer src="./js/effects.js?v=20261221d"></script>
+  <script defer src="./js/constants.js?v=20261221e"></script>
+  <script defer src="./js/utils.js?v=20261221e"></script>
+  <script defer src="./js/state.js?v=20261221e"></script>
+  <script defer src="./js/encoders.js?v=20261221e"></script>
+  <script defer src="./js/renderer.js?v=20261221e"></script>
+  <script defer src="./js/crop-canvas.js?v=20261221e"></script>
+  <script defer src="./js/ui.js?v=20261221e"></script>
+  <script defer src="./js/effects.js?v=20261221e"></script>
 </body>
 </html>

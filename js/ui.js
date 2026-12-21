@@ -146,6 +146,9 @@
       downloadEachBtn: document.getElementById("downloadEachBtn"),
       exportSummary: document.getElementById("exportSummary"),
       photoSpecPanel: document.getElementById("photoSpecPanel"),
+      photoSpecGrid: document.getElementById("photoSpecGrid"),
+      toggleSpecPanelBtn: document.getElementById("toggleSpecPanelBtn"),
+      specCollapsedSummary: document.getElementById("specCollapsedSummary"),
       copySpecsBtn: document.getElementById("copySpecsBtn"),
       specDims: document.getElementById("specDims"),
       specDimsSub: document.getElementById("specDimsSub"),
@@ -833,6 +836,16 @@
     }
 
     var lastSpecSummary = "";
+    var specPanelUserToggled = false;
+    var specPanelCollapsed = typeof window !== "undefined" && window.innerWidth <= 900;
+
+    function syncSpecPanelCollapse() {
+      if (!dom.photoSpecPanel || !dom.photoSpecGrid || !dom.toggleSpecPanelBtn) return;
+      dom.photoSpecPanel.classList.toggle("is-collapsed", specPanelCollapsed);
+      dom.photoSpecGrid.hidden = specPanelCollapsed;
+      dom.toggleSpecPanelBtn.textContent = specPanelCollapsed ? "展开 ▾" : "收起 ▴";
+      dom.toggleSpecPanelBtn.setAttribute("aria-expanded", specPanelCollapsed ? "false" : "true");
+    }
 
     function formatThousands(n) {
       return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -916,6 +929,12 @@
         comp = "上限 " + U.formatBytes(maxBytes) + " · 合规 ✓";
         compSub = size != null ? "剩余 " + U.formatBytes(maxBytes - size) : "—";
       }
+
+      if (dom.specCollapsedSummary) {
+        dom.specCollapsedSummary.textContent = s.width + "×" + s.height + " · " + format + " · " + sizeText + (isOver ? " · 超限" : "");
+        dom.specCollapsedSummary.classList.toggle("is-overlimit", isOver);
+      }
+      syncSpecPanelCollapse();
 
       dom.specDims.textContent = dims;
       dom.specDimsSub.textContent = dimsSub;
@@ -1723,6 +1742,22 @@
     });
 
     dom.copySpecsBtn.addEventListener("click", copyPhotoSpecs);
+    if (dom.toggleSpecPanelBtn) {
+      dom.toggleSpecPanelBtn.addEventListener("click", function () {
+        specPanelUserToggled = true;
+        specPanelCollapsed = !specPanelCollapsed;
+        syncSpecPanelCollapse();
+      });
+    }
+    window.addEventListener("resize", function () {
+      if (specPanelUserToggled) return;
+      var shouldCollapse = window.innerWidth <= 900;
+      if (shouldCollapse !== specPanelCollapsed) {
+        specPanelCollapsed = shouldCollapse;
+        syncSpecPanelCollapse();
+      }
+    });
+    syncSpecPanelCollapse();
 
     dom.pngQuantizeToggle.addEventListener("change", function (e) {
       var item = Store.getSelectedItem();

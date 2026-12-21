@@ -2582,3 +2582,543 @@ body {
   .preview-stage.has-image .canvas-frame::before { animation: none; }
   .fx-confetti { display: none; }
 }
+
+
+/* =====================================================================
+ * Mobile-Native UX & First-Screen Hierarchy Overhaul (v20261221e)
+ * ===================================================================== */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: contain;
+}
+
+button, [role="button"], .btn, .pill-btn, .itab, .view-tab, .mode-btn, .tool-pill-btn, .chip, .icon-btn {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Desktop vs Touch hint text */
+.hint-touch { display: none; }
+@media (pointer: coarse), (max-width: 900px) {
+  .hint-desktop { display: none; }
+  .hint-touch { display: inline; }
+}
+
+/* Gate sticky-prone hover elevation/sheen behind true hover-capable pointers */
+@media (hover: none), (pointer: coarse) {
+  .btn-primary:hover:not(:disabled),
+  .btn-secondary:hover:not(:disabled) {
+    transform: none;
+    box-shadow: none;
+  }
+  .btn-primary:hover:not(:disabled)::after,
+  .btn-secondary:hover:not(:disabled)::after {
+    opacity: 0;
+    animation: none;
+  }
+  .card.fx-spot::before {
+    display: none;
+  }
+  .brand:hover .brand-icon {
+    transform: none;
+  }
+}
+
+/* Collapsible #photoSpecPanel layout */
+.photo-spec-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+}
+
+.photo-spec-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.spec-collapsed-summary {
+  display: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.spec-collapsed-summary.is-overlimit {
+  color: #DC2626;
+}
+
+[data-theme="dark"] .spec-collapsed-summary.is-overlimit {
+  color: #F87171;
+}
+
+.photo-spec-panel.is-collapsed {
+  padding: 7px 10px;
+}
+
+.photo-spec-panel.is-collapsed .photo-spec-head {
+  margin-bottom: 0;
+}
+
+.photo-spec-panel.is-collapsed .photo-spec-label {
+  display: none;
+}
+
+.photo-spec-panel.is-collapsed .spec-collapsed-summary {
+  display: block;
+}
+
+/* Full Mobile & Small-Tablet Overhaul (<= 900px, optimized for 360px - 430px) */
+@media (max-width: 900px) {
+  /* Single-column flow with sticky bottom bar and NO duplicate desktop footer */
+  .inspector-footer {
+    display: none !important;
+  }
+
+  .mobile-export-bar:not([hidden]) {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px calc(9px + env(safe-area-inset-bottom, 0px));
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    border-top: 1px solid var(--border-strong);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.10);
+  }
+
+  .container {
+    padding: 8px 10px calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .workspace {
+    gap: 10px;
+  }
+
+  .stage-column {
+    gap: 8px;
+  }
+
+  /* Compact topbar safe at 360px */
+  .topbar-inner {
+    min-height: 48px;
+    padding: 6px 10px;
+    gap: 6px;
+  }
+
+  .brand {
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .brand-icon {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+  }
+
+  .brand-text h1 {
+    font-size: 14.5px;
+    white-space: nowrap;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .mode-btn {
+    padding: 5px 8px;
+    font-size: 11.5px;
+    min-height: 32px;
+    white-space: nowrap;
+  }
+
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* Compact preview card so preview + spec bar + inspector tabs fit on 1st screen! */
+  .preview-card {
+    padding: 10px 10px 10px;
+    border-radius: 16px;
+  }
+
+  .preview-header {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .preview-title-wrap {
+    gap: 6px;
+  }
+
+  .view-tab {
+    padding: 5px 10px;
+    min-height: 34px;
+    font-size: 12px;
+  }
+
+  .tool-pill-btn {
+    padding: 5px 8px;
+    min-height: 34px;
+    font-size: 11.5px;
+  }
+
+  .preview-stage {
+    min-height: 186px;
+    height: clamp(190px, 27dvh, 240px);
+    padding: 8px;
+  }
+
+  .preview-stage.has-image {
+    min-height: 186px;
+  }
+
+  .canvas-frame {
+    max-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #previewCanvas,
+  #cropCanvas {
+    max-height: clamp(146px, 21dvh, 194px);
+    max-width: 100%;
+    width: auto;
+    height: auto;
+  }
+
+  .stage-hint-bar {
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+
+  /* Compact collapsed spec bar */
+  .photo-spec-panel {
+    margin: 8px 0 0;
+  }
+
+  .photo-spec-actions .btn-xs {
+    min-height: 30px;
+    padding: 4px 9px;
+    font-size: 11.5px;
+  }
+
+  /* Ultra-compact horizontal thumbnail strip so inspector tabs stay above the fold */
+  .strip-card {
+    padding: 8px 10px;
+    border-radius: 16px;
+  }
+
+  .strip-header {
+    margin-bottom: 6px;
+  }
+
+  .strip-title h3 {
+    font-size: 13px;
+  }
+
+  #stripHint {
+    display: none;
+  }
+
+  .strip-actions .btn-sm {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  .thumb-list {
+    gap: 8px;
+    padding-bottom: 2px;
+  }
+
+  .thumb-card {
+    flex: 0 0 88px;
+    padding: 5px;
+  }
+
+  .thumb-preview-box {
+    height: 50px;
+  }
+
+  .thumb-add-tile {
+    flex: 0 0 56px;
+    min-height: 76px;
+  }
+
+  /* Clean mobile #cropToolbar (4-col X/Y/W/H + balanced 2-row action grid) */
+  .crop-toolbar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px;
+    margin-bottom: 8px;
+  }
+
+  .crop-inputs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+
+  .mini-num {
+    min-width: 0;
+    width: 100%;
+    padding: 4px 6px;
+    min-height: 38px;
+  }
+
+  .mini-num input {
+    width: 100%;
+    min-width: 0;
+    font-size: 16px !important;
+  }
+
+  .crop-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+
+  .crop-actions .inline-check {
+    grid-column: 1 / -1;
+    min-height: 32px;
+    font-size: 12.5px;
+  }
+
+  .crop-actions .btn {
+    width: 100%;
+    min-height: 38px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  /* Clean mobile #overlimitAlert & #exportFormatHint */
+  .inline-alert {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .inline-alert-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .inline-alert-actions .btn {
+    flex: 1 1 auto;
+    min-height: 38px;
+    font-size: 12px;
+  }
+
+  .format-hint-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .format-hint-actions .btn {
+    flex: 1 1 auto;
+    min-height: 38px;
+    font-size: 12px;
+  }
+
+  /* Inspector card */
+  .inspector-card {
+    border-radius: 16px;
+  }
+
+  .inspector-tabs {
+    position: sticky;
+    top: 48px;
+    z-index: 20;
+    padding: 6px 8px;
+  }
+
+  .itab {
+    min-height: 40px;
+    font-size: 13px;
+  }
+
+  .inspector-body {
+    padding: 12px;
+  }
+
+  /* Prevent iOS Safari focus auto-zoom on all inputs */
+  input[type="text"],
+  input[type="number"],
+  select {
+    font-size: 16px !important;
+  }
+
+  .toast {
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Extra-tight 360px refinements */
+@media (max-width: 370px) {
+  .brand-text h1 {
+    font-size: 13.5px;
+  }
+  .mode-btn {
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+  .tool-pill-btn {
+    padding: 5px 6px;
+    font-size: 11px;
+  }
+  .mobile-bar-btns .btn {
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
+}
+
+/* First-screen mobile tightening & tag single-line polish */
+.photo-spec-tag {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+  .preview-stage {
+    min-height: 196px !important;
+    height: 206px !important;
+    padding: 8px !important;
+  }
+
+  .canvas-wrap,
+  .crop-canvas-wrap {
+    min-height: 0 !important;
+    height: 100%;
+    gap: 4px;
+  }
+
+  #previewCanvas {
+    max-height: 158px !important;
+    max-width: 100% !important;
+  }
+
+  #cropCanvas {
+    max-height: 162px !important;
+    max-width: 100% !important;
+  }
+
+  /* Compact single-row horizontal queue strip (~96px total height) */
+  .strip-card {
+    padding: 8px 10px !important;
+  }
+
+  .strip-header {
+    margin-bottom: 6px !important;
+  }
+
+  .thumb-list {
+    gap: 6px !important;
+    padding-bottom: 2px !important;
+  }
+
+  .thumb-card {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 7px !important;
+    padding: 4px 7px 4px 4px !important;
+    min-height: 48px !important;
+    max-width: 185px;
+  }
+
+  .thumb-preview-box {
+    width: 38px !important;
+    height: 38px !important;
+    flex-shrink: 0;
+    border-radius: 7px !important;
+  }
+
+  .thumb-index {
+    font-size: 9px !important;
+    padding: 1px 4px !important;
+    top: 2px !important;
+    left: 2px !important;
+  }
+
+  .thumb-state {
+    font-size: 9px !important;
+    padding: 1px 4px !important;
+    bottom: 2px !important;
+    right: 2px !important;
+  }
+
+  .thumb-meta {
+    min-width: 0;
+    gap: 1px !important;
+    margin: 0 !important;
+  }
+
+  .thumb-meta strong {
+    font-size: 11px !important;
+    white-space: nowrap;
+  }
+
+  .thumb-meta span {
+    font-size: 10px !important;
+    white-space: nowrap;
+  }
+
+  .thumb-actions {
+    display: flex !important;
+    gap: 3px !important;
+    margin-top: 0 !important;
+    flex-shrink: 0;
+  }
+
+  .thumb-actions button {
+    width: 24px !important;
+    height: 24px !important;
+    font-size: 11px !important;
+    padding: 0 !important;
+  }
+
+  .thumb-add-tile {
+    flex: 0 0 48px !important;
+    min-height: 48px !important;
+    height: 48px !important;
+    padding: 0 !important;
+  }
+
+  .thumb-add-tile span {
+    font-size: 16px !important;
+  }
+
+  .thumb-add-tile small {
+    display: none;
+  }
+}
