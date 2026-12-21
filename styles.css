@@ -2193,3 +2193,392 @@ input[type="range"] {
     margin: 10px 10px 12px;
   }
 }
+
+/* =====================================================================
+ * Visual polish layer (v20261221d) — inspired by three motion references
+ *  1) floating white popover panels + sliding segmented pill + dark tooltips
+ *     + iridescent preview frame glow
+ *  2) glass response bar: frosted pills, spring morph, blur cross-fade
+ *  3) glossy green status pill: sheen sweep, spinner, progress segments,
+ *     success check + confetti burst
+ * ===================================================================== */
+:root {
+  --fx-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --fx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fx-dot: rgba(17, 19, 24, 0.07);
+  --fx-glass: rgba(255, 255, 255, 0.72);
+  --fx-glass-border: rgba(17, 19, 24, 0.07);
+  --fx-spot: rgba(17, 19, 24, 0.045);
+  --green-1: #4ADE80;
+  --green-2: #22C55E;
+  --green-3: #15803D;
+}
+[data-theme="dark"] {
+  --fx-dot: rgba(255, 255, 255, 0.06);
+  --fx-glass: rgba(23, 26, 32, 0.72);
+  --fx-glass-border: rgba(255, 255, 255, 0.08);
+  --fx-spot: rgba(255, 255, 255, 0.06);
+}
+
+/* (2) dotted paper background */
+body {
+  background-image: radial-gradient(var(--fx-dot) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+  background-position: 0 0;
+}
+
+/* (1)+(2) floating glass topbar */
+.topbar {
+  background: var(--fx-glass);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  border-bottom-color: var(--fx-glass-border);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 8px 24px -18px rgba(17, 19, 24, 0.35);
+}
+[data-theme="dark"] .topbar {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 8px 24px -16px rgba(0, 0, 0, 0.7);
+}
+.brand-icon {
+  transition: transform 0.5s var(--fx-spring);
+}
+.brand:hover .brand-icon {
+  transform: rotate(-6deg) scale(1.06);
+}
+
+/* (1) floating panels: large radius, soft layered shadow, hairline edge */
+.card {
+  position: relative;
+  border-radius: 20px;
+  border-color: var(--fx-glass-border);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.7) inset,
+    0 1px 2px rgba(17, 19, 24, 0.04),
+    0 12px 32px -12px rgba(17, 19, 24, 0.12),
+    0 28px 60px -32px rgba(17, 19, 24, 0.14);
+  transition: box-shadow 0.35s var(--fx-ease);
+}
+[data-theme="dark"] .card {
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.04) inset,
+    0 1px 2px rgba(0, 0, 0, 0.3),
+    0 14px 36px -14px rgba(0, 0, 0, 0.55);
+}
+/* pointer-tracking spotlight on cards */
+.card.fx-spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  background: radial-gradient(260px circle at var(--fx-mx, 50%) var(--fx-my, 0%), var(--fx-spot), transparent 70%);
+  z-index: 0;
+}
+.card.fx-spot:hover::before { opacity: 1; }
+.card.fx-spot > * { position: relative; z-index: 1; }
+
+/* (1) segmented controls with sliding pill indicator */
+.inspector-tabs,
+.view-tabs,
+.mode-switch {
+  position: relative;
+  isolation: isolate;
+}
+.fx-seg-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  border-radius: 9px;
+  background: var(--accent);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 4px 10px -4px rgba(17, 19, 24, 0.45);
+  transform: translate(var(--fx-x, 0px), var(--fx-y, 0px));
+  width: var(--fx-w, 0px);
+  height: var(--fx-h, 0px);
+  opacity: 0;
+  pointer-events: none;
+}
+.fx-seg-ready .fx-seg-indicator {
+  opacity: 1;
+  transition: transform 0.42s var(--fx-spring), width 0.42s var(--fx-spring), height 0.3s var(--fx-ease), opacity 0.2s ease;
+}
+.fx-seg-ready .itab.is-active,
+.fx-seg-ready .view-tab.is-active,
+.fx-seg-ready .mode-btn.is-active {
+  background: transparent !important;
+  transition: color 0.25s ease, background-color 0.2s ease;
+}
+.itab, .view-tab, .mode-btn, .pill-btn {
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.25s var(--fx-spring), box-shadow 0.2s ease;
+}
+.pill-btn:active:not(:disabled),
+.itab:active, .view-tab:active, .mode-btn:active {
+  transform: scale(0.96);
+}
+.pill-btn.is-active {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.16) inset, 0 4px 10px -5px rgba(17, 19, 24, 0.4);
+}
+
+/* buttons: tactile spring press + glossy top sheen */
+.btn {
+  position: relative;
+  overflow: hidden;
+  transition: opacity 0.15s ease, border-color 0.2s ease, background-color 0.25s ease, color 0.25s ease, transform 0.3s var(--fx-spring), box-shadow 0.25s ease;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.965);
+  transition-duration: 0.08s;
+}
+.btn-primary {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 55%);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.18) inset, 0 6px 14px -8px rgba(17, 19, 24, 0.55);
+}
+.btn-primary:hover:not(:disabled) {
+  opacity: 1;
+  transform: translateY(-1px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22) inset, 0 10px 20px -10px rgba(17, 19, 24, 0.6);
+}
+.btn-secondary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 14px -10px rgba(17, 19, 24, 0.35);
+}
+/* sheen sweep on hover */
+.btn-primary::after,
+.btn-secondary::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 40%;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: skewX(-18deg);
+  opacity: 0;
+}
+.btn-primary:hover:not(:disabled)::after,
+.btn-secondary:hover:not(:disabled)::after {
+  opacity: 1;
+  animation: fx-sheen 0.9s var(--fx-ease) 1;
+}
+@keyframes fx-sheen {
+  from { left: -60%; }
+  to { left: 130%; }
+}
+
+/* (3) export buttons: busy spinner -> glossy green success with check */
+.btn.fx-busy {
+  opacity: 1 !important;
+}
+.btn.fx-busy::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: fx-spin 0.7s linear infinite;
+}
+@keyframes fx-spin { to { transform: rotate(360deg); } }
+.btn.fx-success,
+.btn.fx-success:disabled {
+  opacity: 1 !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+  background: linear-gradient(180deg, var(--green-1) 0%, var(--green-2) 55%, var(--green-3) 100%) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.45) inset, 0 -2px 0 rgba(0, 0, 0, 0.12) inset, 0 8px 18px -8px rgba(22, 163, 74, 0.7), 0 0 0 4px rgba(34, 197, 94, 0.14);
+  animation: fx-pop 0.55s var(--fx-spring);
+}
+.btn.fx-success::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2315803D' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 10px 10px no-repeat;
+  animation: fx-pop 0.5s var(--fx-spring);
+}
+@keyframes fx-pop {
+  0% { transform: scale(0.94); }
+  60% { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}
+.fx-confetti {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 70;
+  animation: fx-confetti 0.9s var(--fx-ease) forwards;
+}
+@keyframes fx-confetti {
+  0% { transform: translate(0, 0) rotate(0deg) scale(0.6); opacity: 1; }
+  100% { transform: translate(var(--fx-dx), var(--fx-dy)) rotate(var(--fx-rot)) scale(1); opacity: 0; }
+}
+
+/* (1) iridescent glow frame around the finished preview */
+.canvas-frame {
+  position: relative;
+  isolation: isolate;
+}
+.preview-stage.has-image .canvas-frame::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  border-radius: 14px;
+  background: conic-gradient(from var(--fx-angle, 0deg), #86EFAC, #67E8F9, #A5B4FC, #F9A8D4, #FDBA74, #FDE68A, #86EFAC);
+  filter: blur(4px);
+  opacity: 0.42;
+  animation: fx-hue 9s linear infinite;
+  pointer-events: none;
+}
+@property --fx-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes fx-hue { to { --fx-angle: 360deg; } }
+
+/* (2) glass pills */
+.status-pill,
+.chip,
+.stage-zoom-pill,
+.overlimit-pill {
+  backdrop-filter: blur(8px) saturate(1.3);
+  -webkit-backdrop-filter: blur(8px) saturate(1.3);
+}
+.chip {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset, 0 2px 6px -3px rgba(17, 19, 24, 0.25);
+}
+.status-pill {
+  transition: background-color 0.3s ease, color 0.3s ease, transform 0.4s var(--fx-spring);
+}
+.slot-bump { animation: fx-pop 0.45s var(--fx-spring); }
+
+/* toast: spring entrance (the hidden attribute keeps it out of layout) */
+.toast {
+  background: var(--fx-glass);
+  color: var(--ink);
+  border: 1px solid var(--fx-glass-border);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset, 0 14px 34px -12px rgba(17, 19, 24, 0.35);
+  animation: fx-toast-in 0.45s var(--fx-spring);
+}
+[data-theme="dark"] .toast {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 14px 34px -12px rgba(0, 0, 0, 0.7);
+}
+@keyframes fx-toast-in {
+  from { opacity: 0; transform: translate(-50%, 14px) scale(0.92); filter: blur(4px); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); filter: blur(0); }
+}
+
+/* (2) content cross-fade when inspector tab changes */
+.inspector-panel.fx-enter {
+  animation: fx-panel-in 0.38s var(--fx-ease);
+}
+@keyframes fx-panel-in {
+  from { opacity: 0; transform: translateY(6px); filter: blur(3px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+/* thumbnails: lift on hover, spring select */
+.thumb-card {
+  transition: transform 0.35s var(--fx-spring), box-shadow 0.25s ease, border-color 0.2s ease;
+}
+@media (hover: hover) {
+  .thumb-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px -12px rgba(17, 19, 24, 0.35);
+  }
+}
+.thumb-card.is-selected {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* preview badges + spec panel entrance */
+.preview-badges, .photo-spec-panel {
+  animation: fx-fade-up 0.45s var(--fx-ease);
+}
+@keyframes fx-fade-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* render spinner pill: add a tiny spinner */
+.render-spinner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.render-spinner::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  border-right-color: transparent;
+  animation: fx-spin 0.7s linear infinite;
+}
+
+/* (1) dark tooltip bubbles (desktop hover / keyboard focus) */
+.fx-tooltip {
+  position: fixed;
+  z-index: 80;
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: #1C1C1E;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: translateY(4px) scale(0.96);
+  transition: opacity 0.16s ease, transform 0.28s var(--fx-spring);
+}
+.fx-tooltip.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.fx-tooltip::after {
+  content: "";
+  position: absolute;
+  left: var(--fx-caret, 50%);
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  background: inherit;
+  transform: rotate(45deg);
+  border-radius: 2px;
+}
+.fx-tooltip[data-place="top"]::after { bottom: -4px; }
+.fx-tooltip[data-place="bottom"]::after { top: -4px; }
+
+/* switch spring */
+.switch-ui::after {
+  transition: transform 0.35s var(--fx-spring), background-color 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .preview-stage.has-image .canvas-frame::before { animation: none; }
+  .fx-confetti { display: none; }
+}
